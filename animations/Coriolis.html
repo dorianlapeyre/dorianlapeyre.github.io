@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Coriolis, vu de l’espace</title>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js"></script>
 <style>
 :root{
   box-sizing:border-box;
@@ -36,10 +39,32 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--page);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
 .wrap{max-width:1200px;margin:0 auto;padding:30px 20px 44px}
 h1{font-family:var(--serif);font-weight:600;font-size:clamp(30px,4.4vw,46px);line-height:1.06;letter-spacing:-.012em;margin:0 0 10px}
-.lead{max-width:70ch;margin:0 0 22px;color:var(--ink2);font-size:17px;line-height:1.5}
+.lead{max-width:70ch;margin:0 0 24px;color:var(--ink2);font-size:17px;line-height:1.5}
+.katex{font-size:1.08em;white-space:nowrap}
+.katex-display{margin:10px 0 12px;padding:2px 0;overflow-x:auto;overflow-y:hidden}
+
+/* Cadre théorique */
+.cadre{margin:0 0 28px}
+.cadre>h2{font-family:var(--serif);font-weight:600;font-size:clamp(22px,2.6vw,28px);line-height:1.15;margin:0 0 14px}
+.steps{column-gap:14px}
+.step{break-inside:avoid;margin:0 0 14px}
+.sum{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+@media (min-width:860px){
+  .steps{columns:2}
+  .sum{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+}
+.step,.sum>div{background:var(--stage);border:1px solid var(--rule);border-radius:6px;padding:14px 18px 4px}
+.cadre h3{font-size:15px;font-weight:600;margin:0 0 8px;display:flex;align-items:baseline;gap:9px}
+.cadre h3 .n{font-family:var(--serif);font-size:20px;line-height:1;color:var(--ink2)}
+.cadre p,.cadre li{font-size:15px;line-height:1.55;margin:0 0 10px}
+.cadre ul{margin:0;padding-left:18px}
+
+/* Animation */
 .bench{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 @media (min-width:980px){.bench{grid-template-columns:minmax(0,1fr) 330px;align-items:start}}
 .stage{background:var(--stage);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.tag{margin:0;padding:9px 14px;border-bottom:1px solid var(--rule);font-size:14px;line-height:1.45;color:var(--ink2)}
+.tag b{color:var(--ink);font-weight:600}
 canvas{display:block;width:100%;height:auto;aspect-ratio:10/7.4;touch-action:pan-y;cursor:grab}
 canvas.drag{cursor:grabbing}
 @media (max-width:560px){canvas{aspect-ratio:1/1.02}}
@@ -50,13 +75,13 @@ button{font:inherit;color:var(--ink);background:var(--ctl);border:1px solid var(
 button:hover{border-color:var(--ink2)}
 #play{min-width:5.6em;font-weight:500}
 input[type=range]{accent-color:var(--ink);height:22px;margin:0}
-input[type=checkbox]{accent-color:var(--ink);width:16px;height:16px;margin:0;flex:none}
+input[type=checkbox]{accent-color:var(--ink);width:16px;height:16px;margin:2px 0 0;flex:none}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:0;border-top:1px solid var(--rule)}
-@media (min-width:720px){.stats{grid-template-columns:.9fr .9fr 1.5fr 1.2fr}}
+@media (min-width:720px){.stats{grid-template-columns:.8fr 1.2fr 1.45fr 1.1fr}}
 .stats>div{padding:10px 14px 12px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);margin:0 -1px -1px 0}
 .stats dt{font-size:13px;color:var(--ink2);margin:0 0 2px}
-.stats dd{margin:0;font-family:var(--serif);font-size:21px;line-height:1.25;font-variant-numeric:tabular-nums}
+.stats dd{margin:0;font-family:var(--serif);font-size:20px;line-height:1.25;font-variant-numeric:tabular-nums}
 .bars{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:8px;row-gap:3px;font-family:var(--sans)!important;font-size:13px!important}
 .bars .trk{height:8px;background:color-mix(in srgb,var(--rule) 55%,transparent);border-radius:2px;overflow:hidden}
 .bars i{display:block;height:100%;width:0}
@@ -78,37 +103,93 @@ legend{padding:0;font-size:14px;color:var(--ink2);margin-bottom:5px}
 .seg legend{grid-column:1/-1}
 .seg label{position:relative;display:block;margin-right:-1px}
 .seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.seg span{display:block;text-align:center;padding:7px 4px;border:1px solid var(--rule);background:var(--ctl);font-size:14px;line-height:1.25}
-.seg label:first-of-type span{border-radius:6px 0 0 6px}
-.seg label:last-of-type span{border-radius:0 6px 6px 0}
+.seg label>span{display:block;text-align:center;padding:7px 4px;border:1px solid var(--rule);background:var(--ctl);font-size:14px;line-height:1.25}
+.seg label:first-of-type>span{border-radius:6px 0 0 6px}
+.seg label:last-of-type>span{border-radius:0 6px 6px 0}
 .seg small{display:block;font-size:12px;color:var(--ink2)}
 .seg input:checked+span{background:var(--ink);color:var(--stage);border-color:var(--ink);position:relative}
 .seg input:checked+span small{color:inherit;opacity:.8}
 .seg input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px;position:relative;z-index:1}
-.chk{display:flex;gap:9px;align-items:center;font-size:14.5px;padding:3px 0;cursor:pointer}
-.read p{margin:0 0 9px;font-size:14.5px;line-height:1.5;color:var(--ink)}
-.read b{font-weight:600}
-.read i,.legend i.m,.note i{font-family:var(--serif);font-style:italic;font-size:1.06em}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:14.5px;line-height:1.35;padding:4px 0;cursor:pointer}
+.chk small{display:block;font-size:12.5px;color:var(--ink2)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:8px 26px;margin:22px 0 0;padding:16px 0 0;border-top:1px solid var(--rule);list-style:none}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px 26px;margin:22px 0 0;padding:16px 0 0;border-top:1px solid var(--rule);list-style:none}
 .legend li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;font-size:14px;line-height:1.4;color:var(--ink2)}
 .legend .sw{height:0;border-top:3px solid var(--c);margin-top:9px}
 .legend .sw.dash{border-top:2px dashed var(--c)}
 .legend .sw.dot{border-top:2px dotted var(--c)}
 .legend .sw.thin{border-top-width:2px}
-.note{max-width:78ch;margin:18px 0 0;font-size:13.5px;line-height:1.5;color:var(--ink2)}
 </style>
 </head>
 <body>
 <main class="wrap">
   <header>
     <h1>Coriolis, vu de l’espace</h1>
-    <p class="lead">Un boulet tiré vers le nord, un autre vers l’est. Vu d’en haut, chacun garde son élan pendant que le sol tourne dessous ; vu du canon, les deux partent à droite. Faire glisser le globe pour tourner autour.</p>
+    <p class="lead">Dans l’hémisphère nord, un boulet tiré vers le nord comme vers l’est est dévié vers la droite. Décrire ce même mouvement depuis l’espace puis depuis le sol montre d’où vient la force de Coriolis.</p>
   </header>
 
-  <section class="bench">
+  <section class="cadre" aria-labelledby="t-cadre">
+    <h2 id="t-cadre">D’où vient la force de Coriolis&nbsp;?</h2>
+    <div class="steps">
+      <article class="step">
+        <h3><span class="n">1</span>Deux référentiels</h3>
+        <p>Le référentiel \(\mathcal R_0\), lié aux étoiles lointaines, est considéré comme galiléen. Le référentiel terrestre \(\mathcal R\) tourne par rapport à lui à la vitesse angulaire constante \(\vec\Omega\), portée par l’axe des pôles et orientée vers le nord. Les deux ont pour origine le centre de la Terre.</p>
+        <p>\(\Omega = 2\pi/T_{\text{sid}} \approx 7{,}29\times10^{-5}\ \mathrm{rad\cdot s^{-1}}\), où \(T_{\text{sid}} \approx 23\ \text{h}\ 56\ \text{min}\) est le jour sidéral.</p>
+      </article>
+
+      <article class="step">
+        <h3><span class="n">2</span>Dériver dans un repère qui tourne</h3>
+        <p>Pour tout vecteur \(\vec A\), la dérivée vue de \(\mathcal R_0\) et celle vue de \(\mathcal R\) diffèrent d’un terme dû à la rotation&nbsp;:</p>
+        \[\left(\frac{d\vec A}{dt}\right)_{\!\mathcal R_0} = \left(\frac{d\vec A}{dt}\right)_{\!\mathcal R} + \vec\Omega\times\vec A\]
+        <p>Appliquée à la position \(\vec r\), puis à la vitesse absolue \(\vec v_a\)&nbsp;:</p>
+        \[\begin{aligned}\vec v_a &= \vec v_r + \vec\Omega\times\vec r\\ \vec a_a &= \left(\frac{d\vec v_a}{dt}\right)_{\!\mathcal R} + \vec\Omega\times\vec v_a\\ &= \vec a_r + 2\,\vec\Omega\times\vec v_r + \vec\Omega\times(\vec\Omega\times\vec r)\end{aligned}\]
+        <p>\(\vec\Omega\times\vec r\) est la vitesse d’entraînement, celle du point du sol où se trouve le corps. Le facteur 2 réunit deux contributions égales&nbsp;: la vitesse d’entraînement change quand le corps se déplace dans \(\mathcal R\), et le vecteur \(\vec v_r\) tourne avec \(\mathcal R\).</p>
+      </article>
+
+      <article class="step">
+        <h3><span class="n">3</span>Newton dans le référentiel terrestre</h3>
+        <p>La relation \(m\,\vec a_a = \sum\vec F\) n’est valable que dans \(\mathcal R_0\). Écrite dans \(\mathcal R\), elle devient</p>
+        \[m\,\vec a_r = \sum\vec F\ \underbrace{-\,m\,\vec\Omega\times(\vec\Omega\times\vec r)}_{\text{force centrifuge}}\ \underbrace{-\,2m\,\vec\Omega\times\vec v_r}_{\text{force de Coriolis}}\]
+        <p>Ces deux termes sont des <b>forces d’inertie</b> (ou pseudo-forces)&nbsp;: aucune interaction ne les produit, elles n’obéissent pas au principe des actions réciproques et disparaissent dans \(\mathcal R_0\).</p>
+        <p>La force centrifuge ne dépend que de la position, on l’intègre au poids&nbsp;: \(\vec g = \vec g_{\text{grav}} - \vec\Omega\times(\vec\Omega\times\vec r)\) définit la verticale, et la surface de la Terre, légèrement aplatie, lui est perpendiculaire. Pour un corps en mouvement par rapport au sol, il reste la force de Coriolis.</p>
+      </article>
+
+      <article class="step">
+        <h3><span class="n">4</span>Expression locale</h3>
+        <p>À la latitude \(\varphi\), dans le repère local \((\vec e_x,\vec e_y,\vec e_z)\) (est, nord, verticale), \(\vec\Omega = \Omega\cos\varphi\,\vec e_y + \Omega\sin\varphi\,\vec e_z\). Pour \(\vec v_r = (u, v, w)\)&nbsp;:</p>
+        \[-2\,\vec\Omega\times\vec v_r = \begin{pmatrix} 2\Omega\,(v\sin\varphi - w\cos\varphi)\\ -2\Omega\,u\sin\varphi\\ 2\Omega\,u\cos\varphi \end{pmatrix}\]
+        <p>Pour un mouvement horizontal \((w = 0)\), la partie horizontale s’écrit</p>
+        \[-f\,\vec e_z\times\vec v_r, \qquad f = 2\Omega\sin\varphi\]
+        <p>où \(f\) est le <b>paramètre de Coriolis</b>. La composante verticale \(2\Omega u\cos\varphi\) (effet Eötvös) modifie seulement le poids apparent.</p>
+      </article>
+    </div>
+
+    <div class="sum">
+      <div>
+        <h3>À retenir</h3>
+        <ul>
+          <li>\(\vec F_C \perp \vec v_r\)&nbsp;: la force de Coriolis ne travaille pas. Elle courbe la trajectoire sans changer la vitesse.</li>
+          <li>Pour un mouvement horizontal, elle dévie vers la droite dans l’hémisphère nord \((f &gt; 0)\), vers la gauche dans l’hémisphère sud \((f &lt; 0)\), et s’annule à l’équateur.</li>
+          <li>Sans autre force horizontale et à \(f\) constant, un corps décrit un cercle d’inertie de rayon \(|\vec v_r|/|f|\) en \(2\pi/|f|\), soit environ 17&nbsp;h à 45°.</li>
+          <li>À 45° et \(10\ \mathrm{m\cdot s^{-1}}\), l’accélération de Coriolis vaut environ \(10^{-3}\ \mathrm{m\cdot s^{-2}}\), soit \(10^{-4}\,g\)&nbsp;: négligeable pour un ballon, dominante pour les courants océaniques et les vents à grande échelle.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Lire l’animation</h3>
+        <p>Un boulet glisse sans frottement sur une Terre sphérique où \(\vec g\) est vertical (vitesse et durée exagérées pour que la déviation se voie). Faire glisser le globe pour tourner autour.</p>
+        <p><b class="k-abs">L’astronaute, dans \(\mathcal R_0\).</b> Pas de force de Coriolis&nbsp;: seules agissent la gravitation et la réaction du sol. Ces forces sont dans le plan méridien, donc le moment cinétique du boulet par rapport à l’axe se conserve. Tiré vers le nord, il se rapproche de l’axe et va plus vite vers l’est que le sol en dessous \((\Omega R\cos\varphi)\)&nbsp;: il prend de l’avance. Tiré vers l’est, il tourne autour de l’axe plus vite que le sol&nbsp;: les forces réelles, qui maintiennent sur son parallèle un corps tournant à \(\Omega\), ne suffisent plus et il s’écarte de l’axe, vers l’équateur.</p>
+        <p><b class="k-rel">Le canonnier, dans \(\mathcal R\).</b> Le sol est immobile et le boulet s’incurve vers la droite (hémisphère nord) sans qu’aucune interaction ne l’explique. Pour garder la loi de Newton, il faut ajouter \(-2m\,\vec\Omega\times\vec v_r\)&nbsp;: vers l’est pour le tir vers le nord, à l’opposé de l’axe pour le tir vers l’est. Les deux descriptions donnent la même trace au sol.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="bench" aria-label="Animation">
     <div class="stage">
-      <canvas id="cv" role="img" tabindex="0" aria-label="Globe terrestre en rotation vu de l’espace : trajectoire d’un boulet, sa trace au sol, les plans tangents, les vecteurs vitesse et la force de Coriolis. Les flèches du clavier font tourner la vue."></canvas>
+      <div aria-live="polite">
+        <p class="tag" id="tag0"><b>Repère fixe \(\mathcal R_0\).</b> Forces réelles seulement (gravitation, réaction du sol)&nbsp;: pas de force de Coriolis.</p>
+        <p class="tag" id="tag1" hidden><b>Repère tournant \(\mathcal R\).</b> Le sol est immobile&nbsp;; on ajoute la force de Coriolis \(-2m\,\vec\Omega\times\vec v_r\), la force centrifuge étant comprise dans \(\vec g\).</p>
+      </div>
+      <canvas id="cv" role="img" tabindex="0" aria-label="Globe terrestre en rotation : trajectoire d’un boulet dans le repère fixe et sa trace au sol, vitesses absolue, relative et d’entraînement, force de Coriolis dans le repère tournant, plans tangents. Les flèches du clavier font tourner la vue."></canvas>
       <div class="transport">
         <button id="play" type="button">Pause</button>
         <input id="time" type="range" min="0" max="1000" step="1" value="0" aria-label="Temps écoulé depuis le tir">
@@ -116,8 +197,8 @@ legend{padding:0;font-size:14px;color:var(--ink2);margin-bottom:5px}
       </div>
       <dl class="stats">
         <div><dt>Latitude du boulet</dt><dd id="o-lat">0°</dd></div>
-        <div><dt>Pivotement du sol</dt><dd id="o-f">0,00 Ω</dd></div>
-        <div><dt>Vitesse vers l’est, en ΩR</dt>
+        <div><dt>Paramètre de Coriolis \(f\)</dt><dd id="o-f">0 s⁻¹</dd></div>
+        <div><dt>Vitesse absolue vers l’est, en \(\Omega R\)</dt>
           <dd class="bars">
             <span>boulet</span><span class="trk"><i id="b-abs"></i></span><span class="val" id="o-abs">1,00</span>
             <span>sol dessous</span><span class="trk"><i id="b-sol"></i></span><span class="val" id="o-sol">1,00</span>
@@ -131,8 +212,8 @@ legend{padding:0;font-size:14px;color:var(--ink2);margin-bottom:5px}
       <section>
         <h2>Le tir</h2>
         <div class="presets">
-          <button type="button" class="preset" data-lat="0" data-head="0" data-vit="1" data-el="28" aria-pressed="true">Vers le nord, depuis l’équateur</button>
-          <button type="button" class="preset" data-lat="45" data-head="90" data-vit="0" data-el="46" aria-pressed="false">Vers l’est, depuis 45° N</button>
+          <button type="button" class="preset" data-lat="0" data-head="0" data-el="28" aria-pressed="true">Vers le nord, depuis l’équateur</button>
+          <button type="button" class="preset" data-lat="45" data-head="90" data-el="46" aria-pressed="false">Vers l’est, depuis 45° N</button>
         </div>
         <label class="row" for="lat"><span>Latitude du canon</span><output id="o-lat0" for="lat">0°</output></label>
         <input id="lat" type="range" min="-60" max="75" step="1" value="0">
@@ -146,56 +227,48 @@ legend{padding:0;font-size:14px;color:var(--ink2);margin-bottom:5px}
       </section>
 
       <section>
-        <h2>Qui regarde</h2>
+        <h2>Point de vue</h2>
         <fieldset class="seg two" id="vue">
-          <legend class="sr">Repère d’observation</legend>
-          <label><input type="radio" name="vue" value="0" checked><span>L’astronaute<small>repère fixe</small></span></label>
-          <label><input type="radio" name="vue" value="1"><span>Le canonnier<small>repère tournant</small></span></label>
+          <legend class="sr">Référentiel d’observation</legend>
+          <label><input type="radio" name="vue" value="0" checked><span>L’astronaute<small>repère fixe \(\mathcal R_0\)</small></span></label>
+          <label><input type="radio" name="vue" value="1"><span>Le canonnier<small>repère tournant \(\mathcal R\)</small></span></label>
         </fieldset>
       </section>
 
       <section>
-        <h2>Ce qui s’affiche</h2>
-        <label class="chk"><input type="checkbox" id="l-vit" checked><span>Vitesses vers l’est, boulet et sol</span></label>
-        <label class="chk"><input type="checkbox" id="l-cor" checked><span>Force de Coriolis et sa projection</span></label>
-        <label class="chk"><input type="checkbox" id="l-plan" checked><span>Plans tangents et pivotement</span></label>
-      </section>
-
-      <section class="read" aria-live="polite">
-        <h2>À regarder</h2>
-        <div id="r-mer">
-          <p><b class="k-abs">Vu de l’espace.</b> En changeant de latitude, le boulet change de distance à l’axe. Son moment cinétique se conserve : plus près de l’axe, il file plus vite vers l’est, alors que le sol, lui, ralentit (<i>ΩR</i> cos <i>φ</i>). L’écart entre les deux barres est sa dérive.</p>
-          <p><b class="k-rel">Vu du canon.</b> Le méridien visé reste en arrière et la trace au sol s’enroule vers la droite.</p>
-          <p><b class="k-cor">La force.</b> <i>−2Ω × v</i> vaut 2<i>Ω</i> sin <i>φ</i> · <i>v</i> et pointe vers l’est. Nulle sur l’équateur, où <i>v</i> est parallèle à l’axe, elle grandit avec la latitude. Une fois le boulet rabattu vers l’est, on retrouve le tir zonal.</p>
-        </div>
-        <div id="r-zon" hidden>
-          <p><b class="k-abs">Vu de l’espace.</b> Tiré vers l’est, le boulet tourne autour de l’axe plus vite que le sol. Le sol est façonné pour retenir ce qui tourne à <i>Ω</i>, pas davantage : l’excès de force centrifuge, 2<i>Ωu</i>, écarte le boulet de l’axe. Vers l’ouest c’est un déficit, et il s’en rapproche.</p>
-          <p><b class="k-rel">Vu du canon.</b> S’écarter de l’axe en restant au sol, c’est glisser vers l’équateur ; s’en rapprocher, c’est glisser vers le pôle. Dans l’hémisphère nord, les deux cas donnent une déviation à droite.</p>
-          <p><b class="k-cor">La force.</b> <i>−2Ω × v</i> sort du plan tangent. Sa projection horizontale, 2<i>Ω</i> sin <i>φ</i> · <i>u</i>, fait la déviation ; le reste allège le boulet (effet Eötvös).</p>
-        </div>
+        <h2>Affichage</h2>
+        <label class="chk"><input type="checkbox" id="l-vit" checked><span>Vitesses<small>\(\vec v_a = \vec v_r + \vec\Omega\times\vec r\) dans \(\mathcal R_0\), \(\vec v_r\) dans \(\mathcal R\)</small></span></label>
+        <label class="chk"><input type="checkbox" id="l-cor" checked><span>Force de Coriolis<small>dans le repère tournant seulement</small></span></label>
+        <label class="chk"><input type="checkbox" id="l-plan" checked><span>Plans tangents, \(\vec\Omega\) et pendule de Foucault</span></label>
       </section>
     </aside>
   </section>
 
   <ul class="legend">
-    <li style="--c:var(--rel)"><span class="sw"></span><span>Trace au sol et vitesse <i class="m">v</i> : ce que voit le canonnier</span></li>
-    <li style="--c:var(--abs)"><span class="sw"></span><span>Trajectoire du boulet vue de l’espace, dans le repère fixe</span></li>
-    <li style="--c:var(--sol)"><span class="sw thin"></span><span>Le sol : méridien et parallèle du canon, vitesse d’entraînement, plan tangent du canon</span></li>
-    <li style="--c:var(--cor)"><span class="sw"></span><span>Coriolis, <i class="m">−2Ω × v</i> (trait fin), et sa projection sur le plan tangent (trait épais)</span></li>
-    <li style="--c:var(--ink)"><span class="sw thin"></span><span>Axe, <i class="m">Ω</i> et sa composante verticale <i class="m">Ω</i> sin <i class="m">φ</i> ; tracée le long du méridien pour un tir nord ou sud ; aiguille de Foucault (à pastille) et angle dont le plan du canon a pivoté sous elle</span></li>
-    <li style="--c:var(--ink)"><span class="sw dot"></span><span>Distance <i class="m">r</i> du boulet à l’axe de rotation</span></li>
-    <li style="--c:var(--aim)"><span class="sw dash"></span><span>Visée : le même tir sur une Terre qui ne tournerait pas</span></li>
+    <li style="--c:var(--abs)"><span class="sw"></span><span>Trajectoire dans \(\mathcal R_0\) et vitesse absolue \(\vec v_a\)</span></li>
+    <li style="--c:var(--rel)"><span class="sw"></span><span>Trace au sol (trajectoire dans \(\mathcal R\)) et vitesse relative \(\vec v_r\)</span></li>
+    <li style="--c:var(--sol)"><span class="sw thin"></span><span>Sol&nbsp;: méridien, parallèle et plan tangent du canon, vitesse d’entraînement \(\vec\Omega\times\vec r\)</span></li>
+    <li style="--c:var(--cor)"><span class="sw"></span><span>Force de Coriolis par unité de masse \(-2\vec\Omega\times\vec v_r\) (trait fin) et sa partie horizontale \(-f\,\vec e_z\times\vec v_r\) (trait épais)</span></li>
+    <li style="--c:var(--ink)"><span class="sw thin"></span><span>\(\vec\Omega\) et sa composante verticale \(\Omega\sin\varphi\)&nbsp;; pendule de Foucault, dont le plan tourne à \(\Omega\sin\varphi\) par rapport au sol (sens horaire dans l’hémisphère nord)</span></li>
+    <li style="--c:var(--ink)"><span class="sw dot"></span><span>Distance \(r\) du boulet à l’axe</span></li>
+    <li style="--c:var(--aim)"><span class="sw dash"></span><span>Visée&nbsp;: trajectoire si la Terre ne tournait pas</span></li>
   </ul>
-
-  <p class="note">Le boulet est idéalisé : il glisse sans frottement à 0,8 <i>ΩR</i>, soit environ 370 m/s, pendant près de cinq heures, sur une Terre où pesanteur et force centrifuge s’équilibrent pour tout ce qui tourne avec le sol. Un vrai tir dure quelques dizaines de secondes et sa déviation va de quelques centimètres à quelques dizaines de mètres ; le mécanisme est le même. L’excès centrifuge exact d’un boulet filant vers l’est vaut 2<i>Ωu</i> + <i>u</i>²/<i>r</i> : le second terme existe aussi sans rotation (un tir vers l’est suit un grand cercle, pas un parallèle), il est donc déjà compris dans la visée.</p>
 </main>
 
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  if(window.renderMathInElement)renderMathInElement(document.body,{
+    delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],
+    throwOnError:false
+  });
+});
+</script>
 <script>
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
-const PI=Math.PI,D2R=PI/180;
+const PI=Math.PI,D2R=PI/180,OMEGA=7.2921e-5;
 const V=0.8,T_END=1.3,N=780,DIST=5.2,KV=0.34,KA=0.3,DUR=16,VIEW_LON=0.5;
 const SYM='italic 600 17px "STIX Two Text","Times New Roman",serif';
 const TXT='500 12.5px "Instrument Sans",system-ui,sans-serif';
@@ -219,6 +292,10 @@ const S={lat0:0,head:0,tau:0,playing:true,view:0,blend:0,az:48*D2R,el:28*D2R,vit
 let T=null,F=null,COL={},W=0,H=0,dpr=1,cx=0,cy=0,Rg=1,SC=1;
 let Ch=[1,0,0],Cp=[DIST,0,0],Sx=[0,1,0],Uy=[0,0,1],pass=1,baseA=1;
 
+/* Mouvement dans le repère tournant (unités : R = 1, Ω = 1, Ω porté par z).
+   Sur une Terre où g est vertical, seule la partie horizontale de Coriolis,
+   -2 Ω sinφ (k × v), agit le long du sol ; le terme -|v|² k maintient le boulet
+   sur la sphère. La trajectoire dans R0 s'obtient en faisant tourner la position de Ωt. */
 function build(){
   const p0=ll(S.lat0*D2R,0),h=S.head*D2R;
   const d0=add(mul(north(p0),Math.cos(h)),mul(east(p0),Math.sin(h)));
@@ -308,20 +385,45 @@ function mark(P,r,col,ring,sq){
   if(ring){ctx.fillStyle=COL.stage;ctx.globalAlpha=baseA*0.6;ctx.fill();ctx.globalAlpha=baseA;ctx.strokeStyle=col;ctx.lineWidth=1.8;ctx.stroke();}
   else{ctx.fillStyle=col;ctx.fill();ctx.strokeStyle=COL.stage;ctx.lineWidth=1.5;ctx.stroke();}
 }
-function put(q,str,col,font,align){
-  ctx.globalAlpha=1;ctx.font=font;ctx.textAlign=align||'center';ctx.textBaseline='middle';
-  ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeStyle=COL.stage;ctx.globalAlpha=0.82;ctx.strokeText(str,q[0],q[1]);
-  ctx.globalAlpha=1;ctx.fillStyle=col;ctx.fillText(str,q[0],q[1]);
+/* Étiquette sur fond de halo. str est une chaîne, ou [texte, indice] pour écrire v_a, v_r… */
+function put(q,str,col,font,align,a){
+  a=a==null?1:a;
+  const parts=Array.isArray(str)?str:[str,''];
+  const fs=parseFloat(/([\d.]+)px/.exec(font)[1]);
+  const fsub=font.replace(/[\d.]+px/,(fs*0.7).toFixed(1)+'px');
+  ctx.font=font;const wb=ctx.measureText(parts[0]).width;
+  ctx.font=fsub;const ws=parts[1]?ctx.measureText(parts[1]).width+1:0;
+  const al=align||'center',y=q[1],ys=y+fs*0.3;
+  const x=q[0]-(al==='center'?(wb+ws)/2:al==='right'?wb+ws:0);
+  ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle=COL.stage;ctx.setLineDash([]);
+  ctx.globalAlpha=0.82*a;
+  ctx.font=font;ctx.strokeText(parts[0],x,y);
+  if(parts[1]){ctx.font=fsub;ctx.strokeText(parts[1],x+wb+1,ys);}
+  ctx.globalAlpha=a;ctx.fillStyle=col;
+  ctx.font=font;ctx.fillText(parts[0],x,y);
+  if(parts[1]){ctx.font=fsub;ctx.fillText(parts[1],x+wb+1,ys);}
 }
-function label(P,str,col,font,dx,dy,align,xray){
+function label(P,str,col,font,dx,dy,align,xray,a){
   if(pass!==1||(!xray&&hid(P)))return;
-  const q=proj(P);put([q[0]+(dx||0),q[1]+(dy||0)],str,col,font,align);
+  const q=proj(P);put([q[0]+(dx||0),q[1]+(dy||0)],str,col,font,align,a);
 }
-function tipLabel(A,B,str,col,font,gap){
+function tipLabel(A,B,str,col,font,gap,a){
   if(pass!==1||hid(B))return;
   const qa=proj(A),qb=proj(B),L=Math.hypot(qb[0]-qa[0],qb[1]-qa[1]);
   if(L<14)return;
-  const g=gap||13;put([qb[0]+(qb[0]-qa[0])/L*g,qb[1]+(qb[1]-qa[1])/L*g],str,col,font);
+  const g=gap||13;put([qb[0]+(qb[0]-qa[0])/L*g,qb[1]+(qb[1]-qa[1])/L*g],str,col,font,'center',a);
+}
+/* Étiquette au milieu du segment AB, décalée du côté opposé au point R
+   (côté deg si A, B et R sont alignés à l'écran). */
+function sideLabel(A,B,R,str,col,font,off,a,deg){
+  const M=lerp(A,B,0.5);
+  if(pass!==1||hid(M))return;
+  const qa=proj(A),qb=proj(B),qr=proj(R),L=Math.hypot(qb[0]-qa[0],qb[1]-qa[1]);
+  if(L<14)return;
+  let nx=-(qb[1]-qa[1])/L,ny=(qb[0]-qa[0])/L;
+  const mx=(qa[0]+qb[0])/2,my=(qa[1]+qb[1])/2,d=nx*(qr[0]-mx)+ny*(qr[1]-my);
+  const sg=Math.abs(d)<3?(deg||1):(d>0?-1:1);
+  put([mx+sg*nx*off,my+sg*ny*off],str,col,font,'center',a);
 }
 
 function compute(){
@@ -329,6 +431,7 @@ function compute(){
   const p=unit(lerp(T.P[i],T.P[i+1],f)),w=lerp(T.W[i],T.W[i+1],f);
   const B=rotZ(p,th),WB=rotZ(w,th),eB=east(B),nB=north(B);
   const cphi=Math.hypot(B[0],B[1]),lat=Math.asin(clamp(B[2],-1,1));
+  /* Coriolis par unité de masse, -2 Ω × v_r, et sa projection sur le plan tangent */
   const ac=mul(cross([0,0,1],WB),-2),ah=sub(ac,mul(B,dot(ac,B)));
   const L=rotZ(T.p0,th),eL=east(L),nL=north(L);
   const s=V*S.tau,g=add(mul(T.p0,Math.cos(s)),mul(T.d0,Math.sin(s)));
@@ -339,11 +442,13 @@ function compute(){
   track.push(B);itr.push(B);
   const aim=[];
   for(let q=0;q<=V*T_END+1e-9;q+=0.02)aim.push(rotZ(add(mul(T.p0,Math.cos(q)),mul(T.d0,Math.sin(q))),th));
+  /* uabs : composante est de la vitesse absolue, v_r·e_est + ΩR cosφ */
   F={th,B,WB,eB,nB,cphi,lat,ac,ah,L,eL,nL,G:rotZ(g,th),gap,side,track,itr,aim,uabs:dot(WB,eB)+cphi};
 }
 
 function scene(){
   const th=F.th,sl=Math.sin(S.lat0*D2R);
+  const w0=1-S.blend,w1=S.blend; /* poids des éléments propres à R0 et à R */
   for(let lo=30;lo<360;lo+=30){const pts=[];for(let la=-90;la<=90;la+=5)pts.push(ll(la*D2R,lo*D2R+th));path(pts,COL.grat,0.8,null,0.5);}
   [-60,-30,0,30,60].forEach(la=>{const pts=[];for(let lo=0;lo<=360;lo+=5)pts.push(ll(la*D2R,lo*D2R));path(pts,COL.grat,la?0.8:1.3,null,la?0.5:0.85);});
   {const pts=[];for(let la=-90;la<=90;la+=5)pts.push(ll(la*D2R,th));path(pts,COL.sol,1.6,null,0.95);}
@@ -362,6 +467,7 @@ function scene(){
     quad(L,eL,nL,0.25,COL.sol,0.15);
     arrow(L,add(L,mul(nL,0.25)),COL.sol,1.5);arrow(L,add(L,mul(eL,0.25)),COL.sol,1.5);
     tipLabel(L,add(L,mul(nL,0.25)),'N',COL.sol,SYM,10);tipLabel(L,add(L,mul(eL,0.25)),'E',COL.sol,SYM,10);
+    /* Pendule de Foucault : son plan tourne à -Ω sinφ par rapport au sol (sens horaire dans l'hémisphère nord) */
     const al=sl*S.tau,dF=add(mul(nL,Math.cos(al)),mul(eL,Math.sin(al)));
     wedge(L,eL,nL,al,0.2,COL.ink,0.2);
     path(seg(sub(L,mul(dF,0.2)),add(L,mul(dF,0.2)),6),COL.ink,2,null,0.95);
@@ -382,34 +488,43 @@ function scene(){
       }
     }
   }
-  if(S.vit){
-    for(let la=-60;la<=75;la+=15){const A=ll(la*D2R,th);arrow(A,add(A,mul(east(A),KV*Math.cos(la*D2R))),COL.sol,1.3,0.9);}
+  /* Dans R0, le sol avance vers l'est à ΩR cosφ ; dans R, il est immobile */
+  if(S.vit&&w0>0.02){
+    for(let la=-60;la<=75;la+=15){const A=ll(la*D2R,th);arrow(A,add(A,mul(east(A),KV*Math.cos(la*D2R))),COL.sol,1.3,0.9*w0);}
   }
   path(F.aim,COL.aim,1.3,[6,5],0.95);
   mark(F.G,5,COL.aim,true);
-  path(F.itr,COL.abs,2,null,0.95);
-  path(F.track,COL.rel,2.8);
+  path(F.itr,COL.abs,2.6-1.2*w1,null,0.95-0.8*w1);
+  path(F.track,COL.rel,1.9+1.1*w1,null,0.8+0.2*w1);
   mark(F.L,4,COL.sol,false,true);
 
   const B=F.B;
   if(S.plan)quad(B,F.eB,F.nB,0.19,COL.ink,0.07);
-  if(S.cor){
+  /* R0 : composition des vitesses v_a = Ω × r + v_r, et distance r à l'axe */
+  if(S.vit&&w0>0.02){
     const foot=[0,0,B[2]];
-    path(seg(foot,B,2),COL.ink,1.5,[1,5],0.7,true);
-    label(lerp(foot,B,0.42),'r',COL.ink,SYM,0,-11,'center',true);
+    path(seg(foot,B,2),COL.ink,1.5,[1,5],0.7*w0,true);
+    label(lerp(foot,B,0.42),'r',COL.ink,SYM,0,-11,'center',true,w0);
+    const E=add(B,mul(F.eB,KV*F.cphi)),A=add(E,mul(F.WB,KV));
+    arrow(B,A,COL.abs,4.2,0.95*w0);
+    arrow(B,E,COL.sol,2.2,w0);
+    arrow(E,A,COL.rel,1.8,0.95*w0);
+    sideLabel(B,A,E,['v','a'],COL.abs,SYM,13,w0,-1);
+    sideLabel(B,E,A,'Ω × r',COL.sol,SYM,13,w0,1);
+    sideLabel(E,A,B,['v','r'],COL.rel,SYM,11,w0,1);
   }
-  if(S.vit){
-    arrow(B,add(B,mul(F.eB,KV*F.uabs)),COL.abs,4.4,0.9);
-    arrow(B,add(B,mul(F.eB,KV*F.cphi)),COL.sol,2);
+  /* R : vitesse relative et force de Coriolis */
+  if((S.vit||S.cor)&&w1>0.02){
+    const tv=add(B,mul(F.WB,KV));
+    arrow(B,tv,COL.rel,2.4,w1);
+    tipLabel(B,tv,['v','r'],COL.rel,SYM,11,w1);
   }
-  if(S.cor){
-    const tv=add(B,mul(F.WB,KV)),tc=add(B,mul(F.ac,KA)),thh=add(B,mul(F.ah,KA));
-    path(seg(tc,thh,6),COL.cor,0.9,[3,3],0.8);
-    arrow(B,tc,COL.cor,1.5,0.9);
-    arrow(B,thh,COL.cor,3.4);
-    arrow(B,tv,COL.rel,2.4);
-    tipLabel(B,tv,'v',COL.rel,SYM,11);
-    tipLabel(B,tc,'−2Ω × v',COL.cor,SYM,30);
+  if(S.cor&&w1>0.02){
+    const tc=add(B,mul(F.ac,KA)),thh=add(B,mul(F.ah,KA));
+    path(seg(tc,thh,6),COL.cor,0.9,[3,3],0.8*w1);
+    arrow(B,tc,COL.cor,1.5,0.9*w1);
+    arrow(B,thh,COL.cor,3.4,w1);
+    tipLabel(B,tc,['−2Ω × v','r'],COL.cor,SYM,32,w1);
   }
   mark(B,6,COL.ink);
   if(len(sub(F.G,B))>0.16)label(F.G,'visée',COL.aim,TXT,0,-15);
@@ -424,7 +539,8 @@ function hud(){
   const hrs=S.tau/(2*PI)*23.934;let h=Math.floor(hrs),m=Math.round((hrs-h)*60);if(m===60){h++;m=0;}
   set('o-t',h+' h '+String(m).padStart(2,'0'));
   set('o-lat',fmtLat(F.lat));
-  set('o-f',fr(Math.sin(F.lat),2)+' Ω');
+  const fm=2*OMEGA*Math.sin(F.lat)*1e4;
+  set('o-f',Math.abs(fm)<0.005?'0 s⁻¹':fr(fm,2)+' × 10⁻⁴ s⁻¹');
   set('o-abs',fr(F.uabs,2));set('o-sol',fr(F.cphi,2));
   const wa=Math.round(clamp(Math.abs(F.uabs)/1.8,0,1)*100)+'%',ws=Math.round(clamp(F.cphi/1.8,0,1)*100)+'%';
   if(last.wa!==wa){last.wa=wa;$('b-abs').style.width=wa;}
@@ -439,6 +555,7 @@ function draw(){
   if(!W||!H)return;
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
   cx=W/2;cy=H*0.6;Rg=Math.min(W/2.75,H*0.345);SC=Rg*Math.sqrt(DIST*DIST-1);
+  /* Point de vue du canonnier : la caméra tourne avec la Terre */
   const az=S.az+S.blend*(S.tau-VIEW_LON),el=S.el;
   Ch=[Math.cos(el)*Math.cos(az),Math.cos(el)*Math.sin(az),Math.sin(el)];Cp=mul(Ch,DIST);
   Sx=unit(cross([0,0,1],Ch));Uy=cross(Ch,Sx);
@@ -464,11 +581,11 @@ function frame(now){
 }
 
 function syncPlay(){$('play').textContent=S.playing?'Pause':(S.tau>=T_END?'Rejouer':'Lecture');}
+function syncView(){$('tag0').hidden=S.view!==0;$('tag1').hidden=S.view!==1;}
 function syncShot(){
   $('lat').value=S.lat0;$('o-lat0').textContent=fmtLat(S.lat0*D2R);
   document.querySelectorAll('input[name=cap]').forEach(r=>{r.checked=(+r.value===S.head);});
   document.querySelectorAll('.preset').forEach(b=>{b.setAttribute('aria-pressed',String(+b.dataset.lat===S.lat0&&+b.dataset.head===S.head));});
-  const zon=S.head===90||S.head===270;$('r-zon').hidden=!zon;$('r-mer').hidden=zon;
   $('l-vit').checked=S.vit;$('l-cor').checked=S.cor;$('l-plan').checked=S.plan;
 }
 function shoot(restart){build();if(restart){S.tau=0;S.playing=!reduce;}syncShot();syncPlay();}
@@ -476,11 +593,11 @@ function shoot(restart){build();if(restart){S.tau=0;S.playing=!reduce;}syncShot(
 const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 document.querySelectorAll('.preset').forEach(b=>b.addEventListener('click',()=>{
-  S.lat0=+b.dataset.lat;S.head=+b.dataset.head;S.vit=b.dataset.vit==='1';S.cor=true;S.plan=true;S.az=48*D2R;S.el=+b.dataset.el*D2R;shoot(true);
+  S.lat0=+b.dataset.lat;S.head=+b.dataset.head;S.vit=true;S.cor=true;S.plan=true;S.az=48*D2R;S.el=+b.dataset.el*D2R;shoot(true);
 }));
 $('lat').addEventListener('input',e=>{S.lat0=+e.target.value;shoot(true);});
 document.querySelectorAll('input[name=cap]').forEach(r=>r.addEventListener('change',()=>{if(r.checked){S.head=+r.value;shoot(true);}}));
-document.querySelectorAll('input[name=vue]').forEach(r=>r.addEventListener('change',()=>{if(r.checked)S.view=+r.value;}));
+document.querySelectorAll('input[name=vue]').forEach(r=>r.addEventListener('change',()=>{if(r.checked){S.view=+r.value;syncView();}}));
 $('l-vit').addEventListener('change',e=>{S.vit=e.target.checked;});
 $('l-cor').addEventListener('change',e=>{S.cor=e.target.checked;});
 $('l-plan').addEventListener('change',e=>{S.plan=e.target.checked;});
@@ -515,7 +632,7 @@ if(window.MutationObserver)new MutationObserver(colors).observe(document.documen
 if(document.fonts&&document.fonts.load){document.fonts.load(SYM).catch(()=>{});document.fonts.load(TXT).catch(()=>{});}
 colors();resize();build();
 if(reduce){S.playing=false;S.tau=T_END*0.72;}
-syncShot();syncPlay();
+syncShot();syncPlay();syncView();
 window.__coriolis={S,get T(){return T;},get F(){return F;}};
 requestAnimationFrame(frame);
 })();
